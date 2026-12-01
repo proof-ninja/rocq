@@ -184,7 +184,10 @@ let pp_gen_pat table = function
     it is used. The members other than the selected one are eliminated one
     at a time: eliminating [f_j] substitutes [fix f_j. d_j] for [f_j] in the
     bodies of the other members, which leaves a mutual fix of one member
-    less. The body of [f_j] is thus copied at each of its uses in the other
+    less. This is Bekić's theorem (the "Bekić lemma"), which turns a
+    simultaneous fixpoint into nested ones with the same least fixpoint,
+    and which gives both the correctness of the rewriting and its cost.
+    The body of [f_j] is thus copied at each of its uses in the other
     members' bodies. With two members, the size grows by the partner's body
     for each of its uses (CompCert's [Cexec.step_expr] has two members, and
     three uses of [step_exprlist]). With more, the copies contain copies:
