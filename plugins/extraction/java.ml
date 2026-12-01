@@ -198,13 +198,14 @@ let pp_gen_pat table = function
     - A [let] of such a call is substituted into its body, as for any
       applied fix head (see the [MLletin] case), so the call is evaluated
       once per use of the variable.
-    - Such a call in a position without a concrete target type (an
-      argument of another member's call, of a polymorphic function)
-      infers its [fixK] result type as [Object], and its self calls are
-      not cast back where they are used at a concrete type (#70).
+    - Such a call in a position whose target type the printer does not
+      know (an argument of another member's call) infers its [fixK]
+      result type as [Object] with no cast to type its self calls by
+      (see [pp_typed_fix]), so their results are not cast back where
+      they are used at a concrete type (#70).
     - The selected member's body contains a local fix, so the [Object]
       printing of a fix applied to [Object] arguments (#35) does not
-      apply to it.
+      apply to it (see the [MLapp (MLfix ...)] case of [pp_expr_node]).
     - Calls between members are not loops: only self tail calls are (see
       "Self tail calls").
 
@@ -918,12 +919,13 @@ and pp_expr_node ?(tail=NoTail) table env tenv expected args =
            types its parameter, which putting it at [Object] would lose
            where the body uses it with no expected type, so such a fix is
            printed as any other. So is a fix whose body contains a local
-           fix: the inner fix's result type would be inferred from the
-           outer body's, [Object], and its self calls would not be cast
-           back where their results are used at a concrete type. (An
-           exactly applied inner fix is now typed at [Object] and cast,
-           see [pp_typed_fix], but not one applied to fewer or more
-           arguments; the guard is to be revisited with #68.) *)
+           fix: put at [Object], its self calls return [Object] instead
+           of the expected type, which an inner fix may consume uncast,
+           as it does not know (see [pp_typed_fix]): returned from its
+           body at a concrete position, or as an argument it infers a
+           parameter type from; an inner fix applied to fewer or more
+           arguments is not typed at all. Hence the guard on any inner
+           fix, not only on those (see #70). *)
         let k = List.length args' in
         let fn_ty = fn_type_of (List.init k (fun _ -> None)) Tunknown in
         let stl = List.map (pp_expr table env tenv (Some Tunknown) []) args' in
