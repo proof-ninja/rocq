@@ -82,4 +82,60 @@ Fixpoint top1 (n : nat) : nat :=
   end
 with top2 (n : nat) : nat := match n with O => S O | S m => top1 m end.
 
-Extraction "java_local_mutual_fix.java" even odd f g h four four_d top1 top2.
+(* A [let] of a partner call is substituted at each use of the variable,
+   which makes the running time exponential in the recursion depth (see the
+   comment on local mutual fixes in java.ml). *)
+Section Lets.
+  Variable k : nat.
+
+  Fixpoint lf (n : nat) : nat :=
+    match n with O => k | S m => let r := lg m in add r (add r r) end
+  with lg (n : nat) : nat :=
+    match n with O => S k | S m => let r := lf m in add r r end.
+End Lets.
+
+(* A polymorphic group. *)
+Inductive list (A : Type) := nil : list A | cons : A -> list A -> list A.
+Arguments nil {A}.
+Arguments cons {A}.
+
+Section Alternate.
+  Variable A : Type.
+
+  Fixpoint evens (l : list A) : list A :=
+    match l with nil => nil | cons x t => cons x (odds t) end
+  with odds (l : list A) : list A :=
+    match l with nil => nil | cons _ t => evens t end.
+End Alternate.
+
+Fixpoint sum (l : list nat) : nat := match l with nil => O | cons x t => add x (sum t) end.
+Fixpoint upto (n : nat) : list nat := match n with O => nil | S m => cons n (upto m) end.
+Definition sum_evens (n : nat) : nat := sum (evens nat (upto n)).
+Definition sum_odds (n : nat) : nat := sum (odds nat (upto n)).
+
+(* A local mutual fix in a member of another, calling the outer members and
+   using the outer variable. *)
+Definition nest (x : nat) : nat -> nat :=
+  fix a (n : nat) : nat :=
+    match n with
+    | O => x
+    | S m => (fix c (k : nat) : nat := match k with O => b m | S j => d j end
+              with d (k : nat) : nat := match k with O => add x (a m) | S j => c j end
+              for c) m
+    end
+  with b (n : nat) : nat := match n with O => S x | S m => a m end
+  for a.
+
+(* A custom constant whose body is a group too large to rewrite: the body
+   is not printed, so it is not rewritten either. *)
+Definition five (x : nat) : nat -> nat :=
+  fix a (n : nat) : nat := match n with O => x | S m => add (b m) (add (c m) (add (d m) (e m))) end
+  with b (n : nat) : nat := match n with O => x | S m => add (a m) (add (c m) (add (d m) (e m))) end
+  with c (n : nat) : nat := match n with O => x | S m => add (a m) (add (b m) (add (d m) (e m))) end
+  with d (n : nat) : nat := match n with O => x | S m => add (a m) (add (b m) (add (c m) (e m))) end
+  with e (n : nat) : nat := match n with O => x | S m => add (a m) (add (b m) (add (c m) (d m))) end
+  for a.
+Extract Constant five => "x -> n -> x".
+
+Extraction "java_local_mutual_fix.java" even odd f g h four four_d top1 top2
+  lf lg sum_evens sum_odds nest five.

@@ -76,6 +76,19 @@ public class DriverLocalMutualFix {
               .apply(intToNat(3)));
       check("top1 " + n, top1[n], java_local_mutual_fix.top1.apply(intToNat(n)));
     }
+    int[] lf = {1, 6, 6, 36, 36, 216, 216, 1296};
+    int[] lg = {2, 2, 12, 12, 72, 72, 432, 432};
+    int[] sumEvens = {0, 1, 2, 4, 6, 9, 12, 16};
+    int[] sumOdds = {0, 0, 1, 2, 4, 6, 9, 12};
+    int[] nest = {2, 3, 5, 3, 5, 3, 5, 3};
+    for (int n = 0; n < 8; n++) {
+      check("lf 1 " + n, lf[n], java_local_mutual_fix.lf.apply(intToNat(1)).apply(intToNat(n)));
+      check("lg 1 " + n, lg[n], java_local_mutual_fix.lg.apply(intToNat(1)).apply(intToNat(n)));
+      check("sum_evens " + n, sumEvens[n], java_local_mutual_fix.sum_evens.apply(intToNat(n)));
+      check("sum_odds " + n, sumOdds[n], java_local_mutual_fix.sum_odds.apply(intToNat(n)));
+      check("nest 2 " + n, nest[n], java_local_mutual_fix.nest.apply(intToNat(2)).apply(intToNat(n)));
+      check("five 3 " + n, 3, java_local_mutual_fix.five.apply(intToNat(3)).apply(intToNat(n)));
+    }
     System.out.println("local_mutual_fix: OK");
   }
 }

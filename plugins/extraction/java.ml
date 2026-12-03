@@ -192,15 +192,24 @@ let pp_gen_pat table = function
     for each of its uses (CompCert's [Cexec.step_expr] has two members, and
     three uses of [step_exprlist]). With more, the copies contain copies:
     when all members call each other, the size grows doubly exponentially
-    in the number of members. The rewriting therefore gives up, with the
-    error the printer used to give, once the members' bodies grow past
-    [mutual_fix_growth] times the size of the original group.
+    in the number of members. The rewriting therefore gives up with an
+    error once the group grows past [mutual_fix_growth] times its size
+    before the rewriting (after its inner groups have been rewritten).
+    Whether a group passes depends on how often its members call each
+    other, not on their number: three members that all call each other
+    pass and four do not, and two members fail when one calls a partner
+    much larger than itself ten times or so.
 
     The rewriting has costs beyond size, as each call to another member is
     now an application of a local fix:
     - A [let] of such a call is substituted into its body, as for any
       applied fix head (see the [MLletin] case), so the call is evaluated
-      once per use of the variable.
+      once per use of the variable. Since the substituted call contains the
+      partner's body, and with it the partner's own [let]s of calls back,
+      the number of calls multiplies at each level of recursion: the
+      running time becomes exponential in the recursion depth where it was
+      linear (a single fix only re-evaluates its own applied fixes once per
+      use, as its self calls are not applied fix heads).
     - Such a call in a position whose target type the printer does not
       know (an argument of another member's call) infers its [fixK]
       result type as [Object] with no cast to type its self calls by
@@ -1379,7 +1388,6 @@ let pp_decl table = function
         record_type_alias r body;
         mt ()
   | Dfix (rv, defs, ty) ->
-    let defs = Array.map elim_mutual_fix defs in
     (* Declare fields first, then assign in an instance initializer block.
        This avoids the "self-reference in initializer" error that occurs when a
        recursive lambda field initializer refers to the field being initialized. *)
@@ -1397,8 +1405,11 @@ let pp_decl table = function
        [MLlam] case then casts the lambda to [Object] instead. *)
     let pp_def i =
       let self = SelfGlob rv.(i) in
-      let pp ?tail () = pp_expr ?tail table (empty_env table ()) [] (Some ty.(i)) [] defs.(i) in
-      match tail_arity self defs.(i) with
+      (* Rewritten here, and not for a custom member, whose body is not
+         printed and must not make the rewriting give up. *)
+      let def = elim_mutual_fix defs.(i) in
+      let pp ?tail () = pp_expr ?tail table (empty_env table ()) [] (Some ty.(i)) [] def in
+      match tail_arity self def with
       | Some k when Int.equal (arrows_upto ty.(i) k) k ->
           record_tail_arity k;
           str "$loop" ++ int k ++ paren (pp ~tail:(Armed self) ())
@@ -1415,14 +1426,14 @@ let pp_decl table = function
     Array.fold_left (++) (mt ()) (Array.init n init) ++
     str "}" ++ fnl2()
   | Dterm (r, a, t) ->
-      let a = elim_mutual_fix a in
       let t = expand_aliases t in
       record_const_type r t;
       if is_inline_custom r then mt ()
       else
         hov 2 (str "static " ++ pp_type table t ++ spc() ++ pp_global table Term r ++ str " = " ++
                         (if is_custom r then str (find_custom r)
-                         else pp_expr table (empty_env table ()) [] (Some t) [] a) ++ str ";")
+                         else pp_expr table (empty_env table ()) [] (Some t) []
+                                (elim_mutual_fix a)) ++ str ";")
         ++ fnl2 ()
 
 

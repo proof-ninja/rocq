@@ -600,4 +600,167 @@ top2 = n ->
 ;
 }
 
+static Function<nat, Function<nat, nat>> lf = k -> fix0(lf0 -> n ->
+  ((n instanceof nat.O) ? k
+  : (n instanceof nat.S) ? let(((nat.S)n).S0, m ->
+                           add.apply(fix1(lg0 -> n0 ->
+                              ((n0 instanceof nat.O) ? ((nat) new nat.S(k))
+                              : (n0 instanceof nat.S) ? let(((nat.S)n0).S0, m0 ->
+                                                        let(lf0.apply(m0), r ->
+                                                        add.apply(r).apply(r)))
+                              : error("non-exhaustive match"))
+                              , m)).apply(add.apply(fix1(lg0 -> n0 ->
+                                             ((n0 instanceof nat.O) ? ((nat)
+                                                new nat.S(k))
+                                             : (n0 instanceof nat.S) ? 
+                                                 let(((nat.S)n0).S0, m0 ->
+                                                 let(lf0.apply(m0), r ->
+                                                 add.apply(r).apply(r)))
+                                             : error("non-exhaustive match"))
+                                             , m)).apply(fix1(lg0 -> n0 ->
+                                                  ((n0 instanceof nat.O) ? ((nat)
+                                                     new nat.S(k))
+                                                  : (n0 instanceof nat.S) ? 
+                                                      let(((nat.S)n0).S0, m0 ->
+                                                      let(lf0.apply(m0), r ->
+                                                      add.apply(r).apply(r)))
+                                                  : error("non-exhaustive match"))
+                                                  , m))))
+  : error("non-exhaustive match"))
+  )
+  ;
+
+static Function<nat, Function<nat, nat>> lg = k -> fix0(lg0 -> n ->
+  ((n instanceof nat.O) ? ((nat) new nat.S(k))
+  : (n instanceof nat.S) ? let(((nat.S)n).S0, m ->
+                           add.apply(fix1(lf0 -> n0 ->
+                              ((n0 instanceof nat.O) ? k
+                              : (n0 instanceof nat.S) ? let(((nat.S)n0).S0, m0 ->
+                                                        let(lg0.apply(m0), r ->
+                                                        add.apply(r).apply(add
+                                                                    .apply(r)
+                                                                    .apply(r))))
+                              : error("non-exhaustive match"))
+                              , m)).apply(fix1(lf0 -> n0 ->
+                                   ((n0 instanceof nat.O) ? k
+                                   : (n0 instanceof nat.S) ? let(((nat.S)n0).S0, m0 ->
+                                                             let(lg0.apply(m0), r ->
+                                                             add.apply(r)
+                                                                .apply(add
+                                                                .apply(r)
+                                                                .apply(r))))
+                                   : error("non-exhaustive match"))
+                                   , m)))
+  : error("non-exhaustive match"))
+  )
+  ;
+
+public interface list {
+public static class Nil implements list {
+  
+  Nil() {
+    }
+    
+  }
+
+public static class Cons implements list {
+  final Object Cons0;
+  final list Cons1;
+  
+  Cons(Object Cons0, list Cons1) {
+    this.Cons0 = Cons0;
+    this.Cons1 = Cons1;
+    }
+    
+  }
+
+}
+
+static Function<list, list> evens = fix0(evens0 -> l ->
+  ((l instanceof list.Nil) ? ((list) new list.Nil())
+  : (l instanceof list.Cons) ? let(((list.Cons)l).Cons0, x ->
+                               let(((list.Cons)l).Cons1, t ->
+                               ((list) new list.Cons(x, fix1(odds0 -> l0 ->
+                               ((l0 instanceof list.Nil) ? ((list)
+                                  new list.Nil())
+                               : (l0 instanceof list.Cons) ? let(((list.Cons)l0).Cons1, t0 ->
+                                                             evens0.apply(t0))
+                               : error("non-exhaustive match"))
+                               , t)))))
+  : error("non-exhaustive match"))
+  );
+
+static Function<list, list> odds = fix0(odds0 -> l ->
+  ((l instanceof list.Nil) ? ((list) new list.Nil())
+  : (l instanceof list.Cons) ? let(((list.Cons)l).Cons1, t ->
+                               fix1(evens0 -> l0 ->
+                               ((l0 instanceof list.Nil) ? ((list)
+                                  new list.Nil())
+                               : (l0 instanceof list.Cons) ? let(((list.Cons)l0).Cons0, x ->
+                                                             let(((list.Cons)l0).Cons1, t0 ->
+                                                             ((list)
+                                                             new list.Cons(x, odds0
+                                                             .apply(t0)))))
+                               : error("non-exhaustive match"))
+                               , t))
+  : error("non-exhaustive match"))
+  );
+
+static Function<list, nat> sum;
+static {
+sum = l ->
+((l instanceof list.Nil) ? ((nat) new nat.O())
+: (l instanceof list.Cons) ? let(((nat) ((list.Cons)l).Cons0), x ->
+                             let(((list.Cons)l).Cons1, t ->
+                             add.apply(x).apply(sum.apply(t))))
+: error("non-exhaustive match"))
+;
+}
+
+static Function<nat, list> upto;
+static {
+upto = n ->
+((n instanceof nat.O) ? ((list) new list.Nil())
+: (n instanceof nat.S) ? let(((nat.S)n).S0, m ->
+                         ((list) new list.Cons(n, upto.apply(m))))
+: error("non-exhaustive match"))
+;
+}
+
+static Function<nat, nat> sum_evens = n ->
+  sum.apply(evens.apply(upto.apply(n)))
+  ;
+
+static Function<nat, nat> sum_odds = n ->
+  sum.apply(odds.apply(upto.apply(n)))
+  ;
+
+static Function<nat, Function<nat, nat>> nest = x -> fix0(a -> n ->
+  ((n instanceof nat.O) ? x
+  : (n instanceof nat.S) ? let(((nat.S)n).S0, m ->
+                           fix1(c -> k ->
+                           ((k instanceof nat.O) ? fix1(b -> n0 ->
+                              ((n0 instanceof nat.O) ? ((nat) new nat.S(x))
+                              : (n0 instanceof nat.S) ? let(((nat.S)n0).S0, m0 ->
+                                                        a.apply(m0))
+                              : error("non-exhaustive match"))
+                              , m)
+                           : (k instanceof nat.S) ? let(((nat.S)k).S0, j ->
+                                                    fix1(d -> k0 ->
+                                                    ((k0 instanceof nat.O) ? add
+                                                       .apply(x).apply(a
+                                                                .apply(m))
+                                                    : (k0 instanceof nat.S) ? 
+                                                        let(((nat.S)k0).S0, j0 ->
+                                                        c.apply(j0))
+                                                    : error("non-exhaustive match"))
+                                                    , j))
+                           : error("non-exhaustive match"))
+                           , m))
+  : error("non-exhaustive match"))
+  )
+  ;
+
+static Function<nat, Function<nat, nat>> five = x -> n -> x;
+
 }
