@@ -198,7 +198,8 @@ let pp_gen_pat table = function
     Whether a group passes depends on how often its members call each
     other, not on their number: three members that all call each other
     pass and four do not, and two members fail when one calls a partner
-    much larger than itself ten times or so.
+    much larger than itself ten times or so. The limit is per group: nested
+    groups, each within it, may still multiply their growths.
 
     The rewriting has costs beyond size, as each call to another member is
     now an application of a local fix:
@@ -209,7 +210,8 @@ let pp_gen_pat table = function
       the number of calls multiplies at each level of recursion: the
       running time becomes exponential in the recursion depth where it was
       linear (a single fix only re-evaluates its own applied fixes once per
-      use, as its self calls are not applied fix heads).
+      use, as its self calls are not applied fix heads). Such code is
+      correct but slow, so the rewriting warns about these [let]s.
     - Such a call in a position whose target type the printer does not
       know (an argument of another member's call) infers its [fixK]
       result type as [Object] with no cast to type its self calls by
@@ -269,23 +271,65 @@ let rec ast_nodes a =
 
 let mutual_fix_growth = 8
 
-let rec elim_mutual_fix a =
-  match ast_map elim_mutual_fix a with
-  | MLfix (_, ids, _) as fix when Array.length ids > 1 ->
-      let limit = mutual_fix_growth * ast_nodes fix in
-      let rec elim = function
-        | MLfix (i, ids, defs) when Array.length ids > 1 ->
-            let j = if Int.equal i 0 then 1 else 0 in
-            let i', ids', defs' = elim_fix_member i j ids defs in
-            let fix' = MLfix (i', ids', defs') in
-            if ast_nodes fix' > limit then
-              user_err Pp.(str "Cannot handle this local mutually recursive definition in Java yet: " ++
-                str "rewriting it into nested fixes makes it too large.")
-            else elim fix'
-        | a -> a
-      in
-      elim fix
-  | a -> a
+let warn_mutual_fix_let =
+  CWarnings.create ~name:"extraction-java-mutual-fix-let"
+    ~category:CWarnings.CoreCategories.extraction
+    (fun id ->
+      str "In the local mutually recursive definition of " ++ Id.print id ++
+      str ", a let binds a call to another member;" ++ spc () ++
+      strbrk "in Java it is evaluated again at each use of the variable, " ++
+      strbrk "which may take time exponential in the recursion depth.")
+
+(* Whether a [let] in the bodies [defs] of a mutual fix binds a call to a
+   member other than [i], which the rewriting eliminates. *)
+let lets_partner_call i defs =
+  let n = Array.length defs in
+  let rec is_call d = function
+    | MLapp (f, _) -> is_head d f
+    | MLmagic a -> is_call d a
+    | _ -> false
+  and is_head d = function
+    | MLrel k -> k > d && k - d <= n && not (Int.equal (n - (k - d)) i)
+    | MLapp (f, _) | MLmagic f -> is_head d f
+    | _ -> false
+  in
+  let rec walk d = function
+    | MLletin (_, a1, a2) -> is_call d a1 || walk d a1 || walk (d + 1) a2
+    | MLlam (_, a) -> walk (d + 1) a
+    | MLcase (_, a, pv) ->
+        walk d a || Array.exists (fun (ids, _, t) -> walk (d + List.length ids) t) pv
+    | MLfix (_, ids, defs) -> Array.exists (walk (d + Array.length ids)) defs
+    | a ->
+        let found = ref false in
+        ast_iter (fun b -> if not !found && walk d b then found := true) a;
+        !found
+  in
+  Array.exists (walk 0) defs
+
+(* [table] decides the warning: the dry run that precedes the printing
+   (phase [Pre]) does not warn, so that each warning is given once. *)
+let elim_mutual_fix table a =
+  let warn = match State.get_phase table with Impl -> true | Pre | Intf -> false in
+  let rec elim_mutual_fix a =
+    match ast_map elim_mutual_fix a with
+    | MLfix (i, ids, defs) as fix when Array.length ids > 1 ->
+        if warn && lets_partner_call i defs then warn_mutual_fix_let ids.(i);
+        let limit = mutual_fix_growth * ast_nodes fix in
+        let rec elim = function
+          | MLfix (i, ids, defs) when Array.length ids > 1 ->
+              let j = if Int.equal i 0 then 1 else 0 in
+              let i', ids', defs' = elim_fix_member i j ids defs in
+              let fix' = MLfix (i', ids', defs') in
+              if ast_nodes fix' > limit then
+                user_err Pp.(str "Cannot handle this local mutually recursive definition in Java yet: " ++
+                  str "rewriting it into nested fixes makes it too large.")
+              else elim fix'
+          | a -> a
+        in
+        elim fix
+    | a -> a
+  in
+  elim_mutual_fix a
 
 let fix_arities = ref Int.Set.empty
 
@@ -1152,9 +1196,11 @@ and pp_typed_fix table env tenv res ids def args =
     (Array.of_list (List.rev ids'), [|def|]) args
 
 and pp_fix ?fn_ty table env tenv i (ids,bl) args =
+  (* Not reached for a mutual fix, which [elim_mutual_fix] has rewritten;
+     kept as a guard should another printing path skip the rewriting. *)
   if not (Int.equal (Array.length ids) 1 && Int.equal (Array.length bl) 1
           && Int.equal i 0)
-  then assert false (* rewritten by [elim_mutual_fix] *);
+  then user_err Pp.(str "Cannot handle mutually recursive definitions in Java yet.");
   let k = List.length args in
   (* The fix itself is [MLrel 1] in its body. [$tfixN] takes exactly the
      arguments of the loop; a fix applied to fewer or more stays [fixK]. *)
@@ -1407,7 +1453,7 @@ let pp_decl table = function
       let self = SelfGlob rv.(i) in
       (* Rewritten here, and not for a custom member, whose body is not
          printed and must not make the rewriting give up. *)
-      let def = elim_mutual_fix defs.(i) in
+      let def = elim_mutual_fix table defs.(i) in
       let pp ?tail () = pp_expr ?tail table (empty_env table ()) [] (Some ty.(i)) [] def in
       match tail_arity self def with
       | Some k when Int.equal (arrows_upto ty.(i) k) k ->
@@ -1433,7 +1479,7 @@ let pp_decl table = function
         hov 2 (str "static " ++ pp_type table t ++ spc() ++ pp_global table Term r ++ str " = " ++
                         (if is_custom r then str (find_custom r)
                          else pp_expr table (empty_env table ()) [] (Some t) []
-                                (elim_mutual_fix a)) ++ str ";")
+                                (elim_mutual_fix table a)) ++ str ";")
         ++ fnl2 ()
 
 

@@ -94,6 +94,11 @@ Section Lets.
     match n with O => S k | S m => let r := lf m in add r r end.
 End Lets.
 
+(* The rewriting warns about such a [let]. *)
+Set Warnings "+extraction-java-mutual-fix-let".
+Fail Extraction lf.
+Set Warnings "extraction-java-mutual-fix-let".
+
 (* A polymorphic group. *)
 Inductive list (A : Type) := nil : list A | cons : A -> list A -> list A.
 Arguments nil {A}.
@@ -135,6 +140,10 @@ Definition five (x : nat) : nat -> nat :=
   with d (n : nat) : nat := match n with O => x | S m => add (a m) (add (b m) (add (c m) (e m))) end
   with e (n : nat) : nat := match n with O => x | S m => add (a m) (add (b m) (add (c m) (d m))) end
   for a.
+
+(* Printed, it is too large: the rewriting gives up. *)
+Fail Extraction five.
+
 Extract Constant five => "x -> n -> x".
 
 Extraction "java_local_mutual_fix.java" even odd f g h four four_d top1 top2
