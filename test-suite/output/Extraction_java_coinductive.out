@@ -1,0 +1,41 @@
+public interface stream {
+public static class Cons implements stream {
+  final nat Cons0;
+  final stream Cons1;
+  
+  Cons(nat Cons0, stream Cons1) {
+    this.Cons0 = Cons0;
+    this.Cons1 = Cons1;
+    }
+    
+  }
+
+}
+
+
+static Function<stream, nat> hd = s ->
+  ((s instanceof stream.Cons) ? let(((stream.Cons)s).Cons0, h -> h)
+  : error("non-exhaustive match"))
+  ;
+
+
+File "./output/Extraction_java_coinductive.v", line 18, characters 0-21:
+The command has indeed failed with message:
+Cannot handle the construction of a value of a coinductive type in Java yet: constructor Cons.
+File "./output/Extraction_java_coinductive.v", line 20, characters 0-23:
+The command has indeed failed with message:
+Cannot handle the construction of a value of a coinductive type in Java yet: constructor Cons.
+File "./output/Extraction_java_coinductive.v", line 22, characters 0-24:
+The command has indeed failed with message:
+Cannot handle the construction of a value of a coinductive type in Java yet: constructor Cons.
+File "./output/Extraction_java_coinductive.v", line 30, characters 0-31:
+The command has indeed failed with message:
+Cannot handle the construction of a value of a coinductive type in Java yet: constructor C.
+(** User defined extraction *)
+static Function<nat, stream>
+from;
+static {
+from = Driver.from;
+}
+
+

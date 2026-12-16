@@ -625,6 +625,23 @@ let constructor_arg_types r = match r.glob with
        | _ -> None)
   | _ -> None
 
+(* Rejects the construction of a value of a coinductive type. Constructor
+   arguments are evaluated eagerly in Java, so [cofix from n := Cons n
+   (from (S n))] would loop forever; supporting it takes memoized thunks, as
+   the [Lazy.t] of the OCaml backend. Every application is rejected, without
+   looking at whether the value is actually infinite. Taking such a value
+   apart needs no laziness, hence declarations and matches are printed as for
+   an inductive type.
+
+   A type mapped by [Extract Inductive] is exempt: its constructors are the
+   user's responsibility. The kind is that of the whole mutual block, and
+   the extraction core classifies a block whose first type is custom as
+   [Standard], so the other types of such a block escape this check. *)
+let check_not_coinductive table r =
+  if is_coinductive (State.get_table table) r && not (is_custom (get_ind r)) then
+    user_err Pp.(str "Cannot handle the construction of a value of a coinductive type in Java yet: constructor " ++
+                 str (Common.pp_global table Cons r) ++ str ".")
+
 (* The erased view of a type: the shape [pp_type] prints. Two types with
    equal erasures print to the same Java type, so no cast is needed between
    them. [Tunknown] is the erased form of [Object]. *)
@@ -1077,6 +1094,7 @@ and pp_expr_node ?(tail=NoTail) table env tenv expected args =
         apply_cast (lookup_const_type r) (pp_global table Term r)
     | MLcons (typ,r,args') -> (* [r] : a name of a constructor *)
         assert (List.is_empty args);
+        check_not_coinductive table r;
         (* The annotation's type arguments may mention aliases (e.g.
            [list natop]); they flow into field types via [type_subst_list]. *)
         let typ = expand_aliases typ in
@@ -1393,7 +1411,7 @@ let pp_ind table ind =
       let ip = ind.ind_packets.(i).ip_typename_ref in
       let p = ind.ind_packets.(i) in
       if is_custom ip then pp (i+1)
-      else if p.ip_logical then pp_comment (str "logical inductive") ++ fnl()
+      else if p.ip_logical then pp_comment (str "logical inductive") ++ fnl() ++ pp (i+1)
       else (* essential *)
         initkwd ++
         pp_one_ind table names.(i) cnames.(i) p.ip_types ++
@@ -1404,12 +1422,13 @@ let pp_ind table ind =
 let pp_mind table i =
   match i.ind_kind with
     | Singleton -> pp_singleton i.ind_packets.(0)
-    | Coinductive -> paren (str "extraction of coinductive definition is not implemented")
     (* A record's construction and match sites print exactly like an ordinary
        inductive's ([new Ctor(...)], [instanceof Ctor], positional [CtorN]
        fields), so its declaration must use the same scheme; the projection
-       names carried by [Record] are not used. *)
-    | Record _ | Standard -> pp_ind table i
+       names carried by [Record] are not used. A coinductive type is
+       declared and matched like an inductive one too; only building its
+       values is special, see [check_not_coinductive]. *)
+    | Coinductive | Record _ | Standard -> pp_ind table i
 
 
 let pp_decl table = function
