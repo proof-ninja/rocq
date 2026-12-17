@@ -59,7 +59,14 @@ with pong := Pong (q : ping).
 Definition ping_n (p : ping) : nat :=
   match p with Ping _ q => match q with Pong p' => match p' with Ping n _ => n end end end.
 
-Extraction "java_coinductive.java" hd nth chd2_nat out walk rewrap ping_n.
+(* A record with primitive projections. *)
+Set Primitive Projections.
+CoInductive pstream := { phd : nat; ptl : pstream }.
+Unset Primitive Projections.
+
+Definition phd2 (s : pstream) : nat := phd (ptl s).
+
+Extraction "java_coinductive.java" hd nth chd2_nat out walk rewrap ping_n phd2.
 
 (* Building a value is an error: by a cofix, ... *)
 CoFixpoint from (n : nat) : stream := Cons n (from (S n)).

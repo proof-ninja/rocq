@@ -230,4 +230,27 @@ static Function<ping, nat> ping_n = p ->
   : error("non-exhaustive match"))
   ;
 
+public interface pstream {
+public static class Build_pstream implements pstream {
+  final nat Build_pstream0;
+  final pstream Build_pstream1;
+  
+  Build_pstream(nat Build_pstream0, pstream Build_pstream1) {
+    this.Build_pstream0 = Build_pstream0;
+    this.Build_pstream1 = Build_pstream1;
+    }
+    
+  }
+
+}
+
+static Function<pstream, nat> phd2 = s ->
+  (let(((s instanceof pstream.Build_pstream) ? let(((pstream.Build_pstream)s).Build_pstream1, ptl ->
+                                               ptl)
+   : error("non-exhaustive match")), scrutinee ->
+   (scrutinee instanceof pstream.Build_pstream) ? let(((pstream.Build_pstream)scrutinee).Build_pstream0, phd ->
+                                                  phd)
+   : error("non-exhaustive match")))
+  ;
+
 }

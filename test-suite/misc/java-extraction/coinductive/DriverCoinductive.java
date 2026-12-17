@@ -91,6 +91,10 @@ public class DriverCoinductive {
         new java_coinductive.pong.Pong(new java_coinductive.ping.Ping(intToNat(5), null)));
     check("ping_n", 5, java_coinductive.ping_n.apply(p));
 
+    java_coinductive.pstream ps = new java_coinductive.pstream.Build_pstream(intToNat(1),
+        new java_coinductive.pstream.Build_pstream(intToNat(2), null));
+    check("phd2", 2, java_coinductive.phd2.apply(ps));
+
     System.out.println("coinductive: OK");
   }
 }

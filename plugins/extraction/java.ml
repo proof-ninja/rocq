@@ -1085,9 +1085,12 @@ and pp_expr_node ?(tail=NoTail) table env tenv expected args =
            takes such values apart works on values built by hand. The
            extraction eta-expands constructors, so a partially applied
            one is an [MLcons] as well, and a guarded [cofix] body always
-           contains one. A custom inductive ([Extract Inductive]) is never
-           [Coinductive]. *)
-        if is_coinductive (State.get_table table) r then
+           contains one. A custom inductive ([Extract Inductive]) is left
+           to the user's code. The kind is that of the whole mutual block,
+           decided from its first type: a custom one makes the block
+           [Standard], so the other types' constructions get through; a
+           custom type after the first is excluded here. *)
+        if is_coinductive (State.get_table table) r && not (is_custom (get_ind r)) then
           user_err Pp.(str "Cannot build values of a coinductive type in Java yet" ++
             spc () ++ str "(constructor " ++ Printer.pr_global r.glob ++ str ").");
         (* The annotation's type arguments may mention aliases (e.g.
