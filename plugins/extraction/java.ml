@@ -1077,6 +1077,19 @@ and pp_expr_node ?(tail=NoTail) table env tenv expected args =
         apply_cast (lookup_const_type r) (pp_global table Term r)
     | MLcons (typ,r,args') -> (* [r] : a name of a constructor *)
         assert (List.is_empty args);
+        (* A coinductive value is printed like an inductive one, eagerly,
+           so building one may not terminate (a [cofix] producing an
+           infinite stream). Until laziness is implemented (memoised
+           thunks, forced at the match), reject every construction: the
+           declaration and matches are still printed, so code that only
+           takes such values apart works on values built by hand. The
+           extraction eta-expands constructors, so a partially applied
+           one is an [MLcons] as well, and a guarded [cofix] body always
+           contains one. A custom inductive ([Extract Inductive]) is never
+           [Coinductive]. *)
+        if is_coinductive (State.get_table table) r then
+          user_err Pp.(str "Cannot build values of a coinductive type in Java yet" ++
+            spc () ++ str "(constructor " ++ Printer.pr_global r.glob ++ str ").");
         (* The annotation's type arguments may mention aliases (e.g.
            [list natop]); they flow into field types via [type_subst_list]. *)
         let typ = expand_aliases typ in
@@ -1404,7 +1417,9 @@ let pp_ind table ind =
 let pp_mind table i =
   match i.ind_kind with
     | Singleton -> pp_singleton i.ind_packets.(0)
-    | Coinductive -> paren (str "extraction of coinductive definition is not implemented")
+    (* Declared like an ordinary inductive and matched in the same way;
+       constructing a value is rejected (see [MLcons] in [pp_expr]). *)
+    | Coinductive -> pp_ind table i
     (* A record's construction and match sites print exactly like an ordinary
        inductive's ([new Ctor(...)], [instanceof Ctor], positional [CtorN]
        fields), so its declaration must use the same scheme; the projection
