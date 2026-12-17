@@ -1,0 +1,15 @@
+File "./output/Extraction_java_coinductive.v", line 11, characters 0-21:
+The command has indeed failed with message:
+Cannot build values of a coinductive type in Java yet (constructor Cons).
+File "./output/Extraction_java_coinductive.v", line 15, characters 0-22:
+The command has indeed failed with message:
+Cannot build values of a coinductive type in Java yet (constructor Cons).
+static Function<nat, Function<MyStream, MyStream>> cpush = n -> s ->
+  new MyStream.cons(n, s)
+  ;
+
+
+static Function<ping, MyPong> mkpong = p -> new MyPong.mk(p)
+  ;
+
+
