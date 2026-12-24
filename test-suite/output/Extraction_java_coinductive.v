@@ -25,3 +25,12 @@ CoInductive ping := Ping (n : nat) (p : pong) with pong := Pong (q : ping).
 Extract Inductive pong => "MyPong" ["MyPong.mk"].
 Definition mkpong (p : ping) : pong := Pong p.
 Extraction mkpong.
+
+(* The error can name a constructor hidden by a signature. *)
+Module Type SIG. Parameter t : Type. Parameter push : nat -> t -> t. End SIG.
+Module M : SIG.
+  CoInductive hidden := HCons (hd : nat) (tl : hidden).
+  Definition t := hidden.
+  Definition push (n : nat) (s : t) : t := HCons n s.
+End M.
+Fail Recursive Extraction M.push.

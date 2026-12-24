@@ -1092,7 +1092,7 @@ and pp_expr_node ?(tail=NoTail) table env tenv expected args =
            custom type after the first is excluded here. *)
         if is_coinductive (State.get_table table) r && not (is_custom (get_ind r)) then
           user_err Pp.(str "Cannot build values of a coinductive type in Java yet" ++
-            spc () ++ str "(constructor " ++ Printer.pr_global r.glob ++ str ").");
+            spc () ++ str "(constructor " ++ str (Common.pp_global table Cons r) ++ str ").");
         (* The annotation's type arguments may mention aliases (e.g.
            [list natop]); they flow into field types via [type_subst_list]. *)
         let typ = expand_aliases typ in
@@ -1409,7 +1409,7 @@ let pp_ind table ind =
       let ip = ind.ind_packets.(i).ip_typename_ref in
       let p = ind.ind_packets.(i) in
       if is_custom ip then pp (i+1)
-      else if p.ip_logical then pp_comment (str "logical inductive") ++ fnl()
+      else if p.ip_logical then pp_comment (str "logical inductive") ++ fnl() ++ pp (i+1)
       else (* essential *)
         initkwd ++
         pp_one_ind table names.(i) cnames.(i) p.ip_types ++

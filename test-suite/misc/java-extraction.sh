@@ -42,3 +42,4 @@ self_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 "$self_dir/java-extraction/run-case.sh" tail_dfix
 "$self_dir/java-extraction/run-case.sh" tail_local_fix
 "$self_dir/java-extraction/run-case.sh" coinductive
+"$self_dir/java-extraction/run-case.sh" logical_mutual

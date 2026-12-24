@@ -13,3 +13,6 @@ static Function<ping, MyPong> mkpong = p -> new MyPong.mk(p)
   ;
 
 
+File "./output/Extraction_java_coinductive.v", line 36, characters 0-33:
+The command has indeed failed with message:
+Cannot build values of a coinductive type in Java yet (constructor HCons).
