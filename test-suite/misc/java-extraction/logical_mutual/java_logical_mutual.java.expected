@@ -1,0 +1,93 @@
+import java.util.function.Function;
+
+class java_logical_mutual {
+
+static <A, B> B let(A val, Function<A, B> cont) { return cont.apply(val); }
+
+static <A> A error(String msg) { throw new RuntimeException(msg); }
+
+static final Function<Object, Object> __dummy = new Function<Object, Object>() {
+  public Object apply(Object x) { return this; }
+};
+
+@SuppressWarnings("unchecked")
+static <A> A __() { return (A) __dummy; }
+
+public interface nat {
+public static class O implements nat {
+  
+  O() {
+    }
+    
+  }
+
+public static class S implements nat {
+  final nat S0;
+  
+  S(nat S0) {
+    this.S0 = S0;
+    }
+    
+  }
+
+}
+
+// logical inductive
+
+public interface ind_set {
+public static class INil implements ind_set {
+  
+  INil() {
+    }
+    
+  }
+
+public static class ICons implements ind_set {
+  final nat ICons0;
+  final ind_set ICons1;
+  
+  ICons(nat ICons0, ind_set ICons1) {
+    this.ICons0 = ICons0;
+    this.ICons1 = ICons1;
+    }
+    
+  }
+
+}
+
+static Function<ind_set, nat> ind_head = x ->
+  ((x instanceof ind_set.INil) ? ((nat) new nat.O())
+  : (x instanceof ind_set.ICons) ? let(((ind_set.ICons)x).ICons0, n -> n)
+  : error("non-exhaustive match"))
+  ;
+
+// logical inductive
+
+public interface coind_set {
+public static class CNil implements coind_set {
+  
+  CNil() {
+    }
+    
+  }
+
+public static class CCons implements coind_set {
+  final nat CCons0;
+  final coind_set CCons1;
+  
+  CCons(nat CCons0, coind_set CCons1) {
+    this.CCons0 = CCons0;
+    this.CCons1 = CCons1;
+    }
+    
+  }
+
+}
+
+static Function<coind_set, nat> coind_head = x ->
+  ((x instanceof coind_set.CNil) ? ((nat) new nat.O())
+  : (x instanceof coind_set.CCons) ? let(((coind_set.CCons)x).CCons0, n -> n)
+  : error("non-exhaustive match"))
+  ;
+
+}

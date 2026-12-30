@@ -1,0 +1,256 @@
+import java.util.function.Function;
+
+class java_coinductive {
+
+static <A, B> B let(A val, Function<A, B> cont) { return cont.apply(val); }
+
+static <A> A error(String msg) { throw new RuntimeException(msg); }
+
+static final Function<Object, Object> __dummy = new Function<Object, Object>() {
+  public Object apply(Object x) { return this; }
+};
+
+@SuppressWarnings("unchecked")
+static <A> A __() { return (A) __dummy; }
+
+static abstract class $Step2<A1, A2, R> {}
+static final class $Done2<A1, A2, R> extends $Step2<A1, A2, R> {
+  final R value;
+  $Done2(R value) { this.value = value; }
+}
+static final class $Next2<A1, A2, R> extends $Step2<A1, A2, R> {
+  final A1 a1; final A2 a2;
+  $Next2(A1 a1, A2 a2) { this.a1 = a1; this.a2 = a2; }
+}
+static <A1, A2, R> $Step2<A1, A2, R> $done2(R value) { return new $Done2<>(value); }
+static <A1, A2, R> $Step2<A1, A2, R> $next2(A1 a1, A2 a2) { return new $Next2<>(a1, a2); }
+static <A1, A2, R> R $run2(Function<A1, Function<A2, $Step2<A1, A2, R>>> body, A1 a1, A2 a2) {
+  while (true) {
+    $Step2<A1, A2, R> s = body.apply(a1).apply(a2);
+    if (s instanceof $Next2<A1, A2, R> n) { a1 = n.a1; a2 = n.a2; }
+    else return (($Done2<A1, A2, R>) s).value;
+  }
+}
+static <A1, A2, R> Function<A1, Function<A2, R>> $loop2(Function<A1, Function<A2, $Step2<A1, A2, R>>> body) {
+  return a1 -> a2 -> $run2(body, a1, a2);
+}
+static <A1, A2, R> R $tfix2(Function<Function<A1, Function<A2, R>>, Function<A1, Function<A2, $Step2<A1, A2, R>>>> gen, A1 a1, A2 a2) {
+  return $run2(gen.apply(x1 -> x2 -> $tfix2(gen, x1, x2)), a1, a2);
+}
+
+public interface nat {
+public static class O implements nat {
+  
+  O() {
+    }
+    
+  }
+
+public static class S implements nat {
+  final nat S0;
+  
+  S(nat S0) {
+    this.S0 = S0;
+    }
+    
+  }
+
+}
+
+public interface stream {
+public static class Cons implements stream {
+  final nat Cons0;
+  final stream Cons1;
+  
+  Cons(nat Cons0, stream Cons1) {
+    this.Cons0 = Cons0;
+    this.Cons1 = Cons1;
+    }
+    
+  }
+
+}
+
+static Function<stream, nat> hd = s ->
+  ((s instanceof stream.Cons) ? let(((stream.Cons)s).Cons0, h -> h)
+  : error("non-exhaustive match"))
+  ;
+
+static Function<nat, Function<stream, nat>>
+nth;
+static {
+nth = $loop2(n -> s ->
+((s instanceof stream.Cons) ? let(((stream.Cons)s).Cons0, h ->
+                              let(((stream.Cons)s).Cons1, t ->
+                              ((n instanceof nat.O) ? $done2(h)
+                              : (n instanceof nat.S) ? let(((nat.S)n).S0, m ->
+                                                       $next2(m, t))
+                              : error("non-exhaustive match"))))
+: error("non-exhaustive match"))
+);
+}
+
+public interface cstream {
+public static class CCons implements cstream {
+  final Object CCons0;
+  final cstream CCons1;
+  
+  CCons(Object CCons0, cstream CCons1) {
+    this.CCons0 = CCons0;
+    this.CCons1 = CCons1;
+    }
+    
+  }
+
+}
+
+static Function<cstream, Object> chd2 = s ->
+  ((s instanceof cstream.CCons) ? let(((cstream.CCons)s).CCons1, t ->
+                                  ((t instanceof cstream.CCons) ? let(((cstream.CCons)t).CCons0, h ->
+                                                                  h)
+                                  : error("non-exhaustive match")))
+  : error("non-exhaustive match"))
+  ;
+
+static Function<cstream, nat>
+  chd2_nat = ((Function<cstream, nat>) (Object) chd2);
+
+public interface option {
+public static class None implements option {
+  
+  None() {
+    }
+    
+  }
+
+public static class Some implements option {
+  final Object Some0;
+  
+  Some(Object Some0) {
+    this.Some0 = Some0;
+    }
+    
+  }
+
+}
+
+public interface world {
+public static class World implements world {
+  final Function<nat, option> World0;
+  final nat World1;
+  
+  World(Function<nat, option> World0, nat World1) {
+    this.World0 = World0;
+    this.World1 = World1;
+    }
+    
+  }
+
+}
+
+static Function<world, nat> out = w ->
+  ((w instanceof world.World) ? let(((world.World)w).World1, o -> o)
+  : error("non-exhaustive match"))
+  ;
+
+static Function<nat, Function<world, option>>
+walk;
+static {
+walk = $loop2(inputs -> w ->
+((w instanceof world.World) ? let(((world.World)w).World0, next ->
+                              let(((world.World)w).World1, o ->
+                              ((inputs instanceof nat.O) ? $done2(((option)
+                                 new option.Some(o)))
+                              : (inputs instanceof nat.S) ? let(((nat.S)inputs).S0, k ->
+                                                            (let(next
+                                                             .apply(k), scrutinee ->
+                                                             (scrutinee instanceof option.None) ? $done2(((option)
+                                                               new option.None()))
+                                                             : (scrutinee instanceof option.Some) ? 
+                                                                 let(((
+                                                                 world) ((option.Some)scrutinee).Some0), w$ ->
+                                                                 $next2(k, w$))
+                                                             : error("non-exhaustive match"))))
+                              : error("non-exhaustive match"))))
+: error("non-exhaustive match"))
+);
+}
+
+public interface wrap {
+public static class Wrap implements wrap {
+  final wrap Wrap0;
+  
+  Wrap(wrap Wrap0) {
+    this.Wrap0 = Wrap0;
+    }
+    
+  }
+
+}
+
+static Function<wrap, wrap> rewrap = w ->
+  ((w instanceof wrap.Wrap) ? let(((wrap.Wrap)w).Wrap0, w$ -> w$)
+  : error("non-exhaustive match"))
+  ;
+
+public interface ping {
+public static class Ping implements ping {
+  final nat Ping0;
+  final pong Ping1;
+  
+  Ping(nat Ping0, pong Ping1) {
+    this.Ping0 = Ping0;
+    this.Ping1 = Ping1;
+    }
+    
+  }
+
+}
+
+public interface pong {
+public static class Pong implements pong {
+  final ping Pong0;
+  
+  Pong(ping Pong0) {
+    this.Pong0 = Pong0;
+    }
+    
+  }
+
+}
+
+static Function<ping, nat> ping_n = p ->
+  ((p instanceof ping.Ping) ? let(((ping.Ping)p).Ping1, q ->
+                              ((q instanceof pong.Pong) ? let(((pong.Pong)q).Pong0, p$ ->
+                                                          ((p$ instanceof ping.Ping) ? 
+                                                             let(((ping.Ping)p$).Ping0, n ->
+                                                             n)
+                                                          : error("non-exhaustive match")))
+                              : error("non-exhaustive match")))
+  : error("non-exhaustive match"))
+  ;
+
+public interface pstream {
+public static class Build_pstream implements pstream {
+  final nat Build_pstream0;
+  final pstream Build_pstream1;
+  
+  Build_pstream(nat Build_pstream0, pstream Build_pstream1) {
+    this.Build_pstream0 = Build_pstream0;
+    this.Build_pstream1 = Build_pstream1;
+    }
+    
+  }
+
+}
+
+static Function<pstream, nat> phd2 = s ->
+  (let(((s instanceof pstream.Build_pstream) ? let(((pstream.Build_pstream)s).Build_pstream1, ptl ->
+                                               ptl)
+   : error("non-exhaustive match")), scrutinee ->
+   (scrutinee instanceof pstream.Build_pstream) ? let(((pstream.Build_pstream)scrutinee).Build_pstream0, phd ->
+                                                  phd)
+   : error("non-exhaustive match")))
+  ;
+
+}
